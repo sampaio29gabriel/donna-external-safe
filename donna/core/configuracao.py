@@ -14,6 +14,11 @@ class Agente:
     autonomia_teto: str
     ferramentas: tuple[str, ...]
     skill: str | None = None
+    gatilhos: tuple[str, ...] = ()
+    resposta: str | None = None
+    triagem: str | None = None
+    gatilhos_triagem: tuple[str, ...] = ()
+    gatilhos_recusa: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -57,7 +62,12 @@ def carregar_agentes(pasta: Path) -> dict[str, Agente]:
             persona=str(dado.get("persona") or "").strip(),
             autonomia_teto=str(dado.get("autonomia_teto") or "A0"),
             ferramentas=ferramentas,
-            skill=str(dado['skill']) if dado.get('skill') else None,
+            skill=dado.get("skill"),
+            gatilhos=tuple(dado.get("gatilhos") or ()),
+            resposta=dado.get("resposta"),
+            triagem=dado.get("triagem"),
+            gatilhos_triagem=tuple(dado.get("gatilhos_triagem") or ()),
+            gatilhos_recusa=tuple(dado.get("gatilhos_recusa") or ()),
         )
     return agentes
 

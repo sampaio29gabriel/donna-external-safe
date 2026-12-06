@@ -48,7 +48,7 @@ donna queue
 donna init
 ```
 
-O toque da manhã lista a agenda e a caixa de exemplo. Cada mensagem vem marcada como dado, sem ação. A checagem da fila não escreve nada quando a fila está vazia. Na primeira execução, `donna init` pede o nome da persona e o grava em `DONNA_HOME/persona.txt`. Pressione Enter para usar Alex Exemplo.
+O toque da manhã lista a agenda e a caixa de exemplo. Cada mensagem vem marcada como dado, sem ação. A checagem da fila não escreve nada quando a fila está vazia. Na primeira execução, `donna init` pede o nome da persona e o grava em `DONNA_HOME/persona.txt`. Pressione Enter para usar Alex Exemplo. Consulte o nome salvo com `donna persona`.
 
 A pasta local fica em `~/.donna/` (no Windows, dentro do seu perfil). Ela não faz parte do projeto. Pode apagar essa pasta para recomeçar. As histórias de exemplo continuam em `fixtures/`.
 
@@ -86,9 +86,9 @@ Execute `donna ask "agente leitura"`. O comando lê a persona do YAML e cita a p
 ## Rotinas e integrações locais
 
 - `donna run-routine` lista os horários e o último estado observado. `donna preview-timer` grava um preview na pasta local.
-- `donna agenda --rotulo "Planejamento Acme Ltda" --dia 2026-12-07 --hora 10:00` cria um rascunho. `donna approve ID --frase "autorizo agendar Planejamento Acme Ltda"` passa pelo portão local com o conector offline.
+- `donna agenda --rotulo "Planejamento Acme Ltda" --dia 2026-12-07 --hora 10:00` cria um rascunho. Encontre seu identificador com `donna queue rascunhos`. `donna approve ID --frase "autorizo agendar Planejamento Acme Ltda"` passa pelo portão local com o conector offline.
 - `DONNA_ARQUIVOS=on donna arquivos --pasta arquivos` lista arquivos da subpasta `arquivos` dentro de `DONNA_HOME`.
-- Agenda, caixa, MCP e modelos externos têm interfaces para transportes injetados. A instalação padrão usa fixtures e efeitos locais. Texto externo é classificado como dado.
+- Agenda, caixa, MCP e modelos têm interfaces para transportes injetados por código. As flags de ambiente só habilitam um transporte já injetado. A instalação padrão usa fixtures e efeitos locais. Texto externo é classificado como dado.
 
 Para ver as regras e as escolhas desta versão: `docs/principios.md` e `docs/decisoes.md`. Para alterar o código: `CONTRIBUTING.md`.
 

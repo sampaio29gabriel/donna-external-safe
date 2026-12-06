@@ -3,3 +3,4 @@ nome_exibido: Curadoria
 persona: Organiza materiais fictícios fornecidos por Alex Exemplo.
 autonomia_teto: A0
 ferramentas: []
+gatilhos: [curadoria]

@@ -3,6 +3,6 @@ repos:
     hooks:
       - id: gitleaks
         name: gitleaks
-        entry: gitleaks detect --source . --no-git --config .gitleaks.toml --redact --verbose
+        entry: python scripts/verificar_gitleaks.py
         language: system
         pass_filenames: false

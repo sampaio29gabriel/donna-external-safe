@@ -51,3 +51,11 @@ def test_ask_funciona_sem_init(tmp_path, monkeypatch, capsys):
     assert main(["ask", "o que tenho amanhã?"]) == 0
     assert "fixtures/agenda.yaml" in capsys.readouterr().out
     assert not (tmp_path / "casa" / "persona.txt").exists()
+
+
+def test_cli_consulta_persona_salva(tmp_path, capsys):
+    casa = tmp_path / "casa"
+    casa.mkdir()
+    (casa / "persona.txt").write_text("Alex Exemplo (Acme)", encoding="utf-8")
+    assert main(["persona"]) == 0
+    assert capsys.readouterr().out == "Alex Exemplo (Acme)\n"

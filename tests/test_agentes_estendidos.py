@@ -57,3 +57,22 @@ def test_novo_agente_funciona_com_yml_local_sem_codigo(tmp_path, hoje, agora):
     texto = responder("agente leitura", hoje=hoje, agora=agora)
     assert "Leitura fictícia da Acme Ltda." in texto
     assert "DONNA_HOME/agentes" in texto
+
+
+def test_gatilhos_e_respostas_dos_papeis_vem_do_yaml(monkeypatch, tmp_path, hoje, agora):
+    pasta = tmp_path / "estendidos"
+    pasta.mkdir()
+    (pasta / "revisao.yaml").write_text(
+        "papel: revisao\nnome_exibido: Revisão\ngatilhos: [ler ata]\n"
+        "resposta: Confira a ata fictícia da Acme Ltda.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("donna.gabinete.pasta_agentes", lambda: tmp_path)
+    texto = responder("Você pode ler ata?", hoje=hoje, agora=agora)
+    assert "Confira a ata fictícia da Acme Ltda." in texto
+    assert "estendidos/revisao.yaml" in texto
+
+
+def test_pergunta_juridica_neutra_nao_vira_aconselhamento(hoje, agora):
+    texto = responder("O que eu deveria fazer juridicamente com esse prazo?", hoje=hoje, agora=agora)
+    assert "Para aconselhamento jurídico, procure um profissional habilitado." in texto

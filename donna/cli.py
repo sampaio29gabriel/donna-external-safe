@@ -40,7 +40,7 @@ def _parser() -> argparse.ArgumentParser:
         "acao",
         nargs="?",
         default="listar",
-        choices=("listar", "criar", "assumir", "devolver", "entregar"),
+        choices=("listar", "rascunhos", "criar", "assumir", "devolver", "entregar"),
     )
     fila.add_argument("id", nargs="?")
     fila.add_argument("--titulo")
@@ -88,6 +88,9 @@ def _parser() -> argparse.ArgumentParser:
     servir.add_argument("--port", type=int, default=8765)
     servir.set_defaults(func=_cmd_serve)
 
+    persona = sub.add_parser("persona", help="Mostra o nome da persona salvo nesta pasta")
+    persona.set_defaults(func=_cmd_persona)
+
     iniciar = sub.add_parser("init", help="Cria a pasta local e configura a persona")
     iniciar.set_defaults(func=_cmd_init)
     return parser
@@ -123,6 +126,13 @@ def _cmd_queue(args: argparse.Namespace) -> int:
                 return 0
             for tarefa in tarefas:
                 print(_linha_tarefa(tarefa))
+            return 0
+        if args.acao == "rascunhos":
+            rascunhos = fila.listar_rascunhos()
+            if not rascunhos:
+                print("Nenhum rascunho na fila.")
+            for rascunho in rascunhos:
+                print(f"{rascunho.id}  {rascunho.verbo}  {rascunho.status}")
             return 0
         if args.acao == "criar":
             if not args.titulo or not args.dono:
@@ -212,7 +222,7 @@ def _cmd_approve(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    print(f"Rascunho {args.id} aprovado pelo portão. Nada foi transmitido (Fase 1, sem rede).")
+    print(f"Rascunho {args.id} aprovado pelo portão local. Nada foi transmitido.")
     return 0
 
 
@@ -291,6 +301,17 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as erro:
         print(str(erro), file=sys.stderr)
         return 2
+    return 0
+
+
+def _cmd_persona(_args: argparse.Namespace) -> int:
+    try:
+        persona = resolver_home(criar=False) / "persona.txt"
+        nome = persona.read_text(encoding="utf-8").strip() if persona.is_file() else ""
+    except (HomeInvalida, OSError, UnicodeError) as erro:
+        print(str(erro), file=sys.stderr)
+        return 2
+    print(nome or "Alex Exemplo")
     return 0
 
 

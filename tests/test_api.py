@@ -128,3 +128,56 @@ def test_cinco_paginas_usam_api_e_fixtures_nao_sao_servidas():
     assert b'/api/v2' in javascript
     assert b"fixtures/" not in javascript
     assert chamar(app, "/fixtures/agenda.yaml")[0] == 404
+
+
+def test_consultas_nao_consomem_reembolso_ou_panorama(monkeypatch, hoje, agora):
+    from donna.connectors.leitura import Evento
+    from donna.gabinete import executar_rotina, responder
+
+    def consulta(pergunta):
+        return responder(pergunta, hoje=hoje, agora=agora)
+
+    monkeypatch.setattr("donna.api.responder", consulta)
+    eventos = []
+    monkeypatch.setattr("donna.gabinete.ler_agenda", lambda _dia: eventos)
+    app = Aplicacao()
+    assert "Reembolsos" in consulta("o que tenho hoje?")
+    assert "Reembolsos" in json.loads(chamar(app, "/api/v2/today")[1])["texto"]
+    assert "Reembolsos" in executar_rotina("toque-manha", hoje=hoje, agora=agora)
+
+    eventos.append(Evento("revisao-nova", "Revisão Acme Ltda", hoje, "22:00", ()))
+    assert "Revisão Acme Ltda" in json.loads(chamar(app, "/api/v2/today")[1])["texto"]
+    assert "Revisão Acme Ltda" in executar_rotina("radar-noturno", hoje=hoje, agora=agora)
+
+
+def test_status_acompanha_leituras_de_transporte_injetado(monkeypatch):
+    from donna.connectors.contrato import LeituraAcompanhada
+    from donna.connectors.leitura import ler_agenda
+
+    class AgendaLocal:
+        def ler(self, hoje):
+            return tuple(ler_agenda(hoje))
+
+    monkeypatch.setenv("DONNA_AGENDA", "on")
+    app = Aplicacao(agenda=LeituraAcompanhada(AgendaLocal(), origem="servico"))
+
+    def estado():
+        dados = json.loads(chamar(app, "/api/v2/system/integrations")[1])
+        return next(item["rotulo"] for item in dados["integrations"] if item["id"] == "agenda")
+
+    assert estado() == "disponivel"
+    assert chamar(app, "/api/v2/today")[0] == 200
+    assert estado() == "testada_no_servico"
+    assert chamar(app, "/api/v2/today")[0] == 200
+    assert estado() == "verificada_por_leitura"
+    monkeypatch.setenv("DONNA_AGENDA", "off")
+    assert estado() == "disponivel"
+
+
+def test_acao_de_execucao_cancelada_retorna_conflito():
+    app = Aplicacao()
+    run = app.demo.criar_run()
+    assert chamar(app, f"/api/v2/runs/{run['id']}/cancel", metodo="POST")[0] == 200
+    status, dados = chamar(app, f"/api/v2/actions/{run['action']}/approve", metodo="POST")
+    assert status == 409
+    assert not json.loads(dados)["alterada"]

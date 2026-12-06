@@ -19,7 +19,7 @@ Leia este arquivo e o código. Não abra, não copie e não porte arquivo de rep
 
 Persona de todo exemplo, fixture e teste: **Alex Exemplo**, empresa **Acme Ltda**. Endereço fictício só existe dentro de `fixtures/`. Documentação nova não leva esse endereço. O teste `tests/test_repo.py::test_sem_email_telefone_ou_documento_fora_das_fixtures` quebra se levar.
 
-## 1. Mapa do repositório
+## 1. Mapa do repositório na Fase 1
 
 Linha de base da Fase 1, pacote `0.1.0`, Python 3.11+. Runtime: PyYAML. Desenvolvimento: pytest e pre-commit. Licença MIT.
 
@@ -60,7 +60,7 @@ docs/BRIEFING-continuidade.md   este arquivo
 
 A casa local, fora do Git, é `DONNA_HOME` ou `~/.donna/`. Lá ficam `fila.sqlite`, `ESTADO.md` e `llm-saidas.jsonl`. Tabelas: `tarefas`, `rascunhos`, `decisoes`, `idempotencia`, `rotinas_estado`.
 
-### CLI que existe
+### CLI da Fase 1
 
 | Comando | Efeito |
 |---|---|
@@ -274,6 +274,21 @@ Só comece a Fase 3 quando T2.1, T2.2, T2.3 e T2.4 estiverem verdes. A API escut
 A edição pública inclui as Fases 1, 2 e 3. Os estados de projetos, ações e execuções da interface ficam em memória durante a sessão demonstrativa. O SQLite e o estado do CLI ficam na pasta local configurada por `DONNA_HOME`.
 
 Os YAML adicionais de papéis e rotinas estão em `donna/agents/estendidos/` e `donna/routines/estendidas/`. O programa carrega os conjuntos estendidos e conserva as configurações da Fase 1.
+
+### Comandos da edição pública
+
+| Comando | Uso |
+|---|---|
+| `donna serve` | Abre a API e as cinco telas em loopback. |
+| `donna agenda` | Prepara um rascunho de evento. |
+| `donna mensagem-dono` | Prepara um rascunho para o próprio dono. |
+| `donna queue rascunhos` | Lista identificador, verbo e estado dos rascunhos. |
+| `donna approve ID --frase ...` | Passa pelo portão para aprovar o rascunho local. |
+| `donna persona` | Mostra o nome cadastrado na pasta local. |
+| `donna ler-entrada` | Classifica fixture de página, ferramenta ou mensagem como dado. |
+| `donna arquivos` | Lista uma subpasta local com opt-in. |
+| `donna mcp` | Consulta a disponibilidade do adaptador interativo. |
+| `donna preview-timer` | Grava a prévia local dos horários das rotinas. |
 
 Validação numa cópia de trabalho com Python 3.11 ou novo:
 

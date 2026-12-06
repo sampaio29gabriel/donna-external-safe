@@ -42,7 +42,7 @@ Quando o briefing deixou a escolha aberta, ficou a opção mais simples.
 
 20. YAML é lido com PyYAML (`safe_load`). É a dependência de runtime. Os testes usam pytest. Os dois entram pelo `pip install`.
 
-21. Não há FastAPI, tela, MCP nem conector real. O único efeito de envio chama `aplicar_efeito` e, na Fase 1, cai no `ConectorOffline`, que não transmite.
+21. Na Fase 1, a interface era o CLI. O efeito de envio passava por `aplicar_efeito` e pelo `ConectorOffline`.
 
 22. Endereço de exemplo só aparece em `fixtures/`. Documentação e testes não levam esse endereço. A varredura automática confere isso.
 
@@ -63,3 +63,11 @@ Quando o briefing deixou a escolha aberta, ficou a opção mais simples.
 - A API e as cinco páginas usam a biblioteca padrão do Python e o navegador. O servidor aceita bind somente em `127.0.0.1`. Projetos, ações e runs da demonstração pertencem à sessão do servidor.
 - O SQLite local guarda fatos antigos com fonte e data. O toque usa as fontes do dia. A retrospectiva lê só os totais do diário da semana anterior.
 - O pacote local inclui fixtures de demonstração, rotinas, papéis e arquivos da interface.
+
+## Ajustes após a auditoria independente
+
+- Ações irreversíveis exigem R3, rótulo preenchido e frase inteira. A fila cria rascunhos de envio e agenda. A política também cobre os verbos pagar e apagar.
+- A chave de aprovação inclui o identificador do rascunho. Quando um rascunho antigo tem uma tentativa legada sem vínculo claro, a fila informa `conflito_legado` e mantém a execução parada.
+- Consultas pelo CLI e pela API preservam as marcas de reembolso e o panorama do radar. As rotinas atualizam essas marcas.
+- Os YAML de papéis contêm os gatilhos, as respostas e, para a triagem jurídica, os termos de recusa. Os campos `autonomia_teto` e `ferramentas` são metadados do papel na edição local. A autorização de cada efeito continua no portão.
+- Uma aplicação Python pode injetar um transporte acompanhado na API. O rótulo é atualizado por leitura na sessão do servidor. As flags de ambiente habilitam apenas transportes já injetados. CLI e servidor padrão usam as fixtures.

@@ -84,6 +84,7 @@ const estadosDeAcao = {
 
 async function acoes() {
   const { actions } = await api("/actions");
+  painel.append(no("p", "As decisões desta tela valem só para a demonstração local."));
   if (!actions.length) {
     painel.append(no("p", "Nenhuma ação nesta sessão."));
     return;

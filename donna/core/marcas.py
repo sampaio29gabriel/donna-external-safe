@@ -1,6 +1,7 @@
 """Identificadores de fatos já apresentados em um toque."""
 
 import json
+from sqlite3 import connect
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 
@@ -8,10 +9,33 @@ from donna.core.caminhos import resolver_home
 from donna.core.queue import conectar
 
 
+def _marcados(escopo: str) -> set[str]:
+    banco = resolver_home(criar=False) / "fila.sqlite"
+    if not banco.is_file():
+        return set()
+    with closing(connect(banco.as_uri() + "?mode=ro", uri=True)) as conn:
+        tabela = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'fatos_apresentados'"
+        ).fetchone()
+        if tabela is None:
+            return set()
+        return {
+            fato for (fato,) in conn.execute(
+                "SELECT fato FROM fatos_apresentados WHERE escopo = ?", (escopo,)
+            )
+        }
+
+
 @contextmanager
-def novos_fatos(escopo: str, fatos: dict[str, str]) -> Iterator[tuple[str, ...]]:
+def novos_fatos(
+    escopo: str, fatos: dict[str, str], *, registrar: bool = True
+) -> Iterator[tuple[str, ...]]:
     if not fatos:
         yield ()
+        return
+    if not registrar:
+        marcados = _marcados(escopo)
+        yield tuple(texto for chave, texto in fatos.items() if chave not in marcados)
         return
     with closing(conectar(resolver_home())) as conn, conn:
         conn.execute("""

@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from donna.connectors.contrato import selecionar
+from donna.connectors.contrato import LeituraAcompanhada, selecionar
 from donna.core.caminhos import HomeInvalida
 from donna.core.llm import ProvedorNaoDisponivel
 from donna.core.queue import FilaErro
@@ -25,20 +25,27 @@ _ATIVOS = {
 
 
 class Aplicacao:
-    def __init__(self):
+    def __init__(
+        self, *, email: LeituraAcompanhada | None = None, agenda: LeituraAcompanhada | None = None
+    ):
         self.demo = Demonstracao()
+        self._transportes = {
+            nome: adaptador
+            for nome, adaptador in (("email", email), ("agenda", agenda)) if adaptador is not None
+        }
 
-    @staticmethod
-    def integracoes() -> list[dict]:
+    def integracoes(self) -> list[dict]:
         return [
-            {"id": "email", "rotulo": selecionar("DONNA_EMAIL").rotulo},
-            {"id": "agenda", "rotulo": selecionar("DONNA_AGENDA").rotulo},
+            {
+                "id": nome,
+                "rotulo": selecionar(f"DONNA_{nome.upper()}", self._transportes.get(nome)).rotulo,
+            }
+            for nome in ("email", "agenda")
         ]
 
-    @staticmethod
-    def responder_pedido(pergunta: str) -> tuple[int, dict]:
+    def responder_pedido(self, pergunta: str) -> tuple[int, dict]:
         try:
-            return 200, {"texto": responder(pergunta)}
+            return 200, {"texto": responder(pergunta, **self._transportes)}
         except (ErroSQLite, FilaErro, HomeInvalida, OSError, ProvedorNaoDisponivel, ValueError):
             return 503, {"erro": "A consulta local não pôde ser concluída."}
 
@@ -89,6 +96,8 @@ class Aplicacao:
         if len(partes) == 3 and partes[0] == "actions" and partes[2] in decisoes:
             resultado = self.demo.decidir(partes[1], decisoes[partes[2]])
             if resultado is not None:
+                if resultado["action"]["status"] == "cancelled":
+                    return 409, resultado | {"erro": "A execução foi cancelada."}
                 return 200, resultado
         return 404, {"erro": "Rota desconhecida."}
 
@@ -164,12 +173,14 @@ class Handler(BaseHTTPRequestHandler):
         self._json(*self.app.post(urlsplit(self.path).path, dados))
 
 
-def criar_servidor(host: str = "127.0.0.1", porta: int = 8765) -> ThreadingHTTPServer:
+def criar_servidor(
+    host: str = "127.0.0.1", porta: int = 8765, *, app: Aplicacao | None = None
+) -> ThreadingHTTPServer:
     if host != "127.0.0.1":
         raise ValueError("A demonstração só aceita bind em 127.0.0.1.")
-    app = Aplicacao()
+    aplicacao = app if app is not None else Aplicacao()
 
     def atender(*args, **kwargs):
-        return Handler(*args, app=app, **kwargs)
+        return Handler(*args, app=aplicacao, **kwargs)
 
     return ThreadingHTTPServer((host, porta), atender)

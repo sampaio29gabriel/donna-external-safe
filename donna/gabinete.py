@@ -28,7 +28,7 @@ from donna.connectors.leitura import (
 from donna.core import llm
 from donna.core.caminhos import pasta_agentes, pasta_rotinas, pasta_skills, resolver_home
 from donna.core.capacidade import exigir_rotulo
-from donna.core.configuracao import Rotina, agentes_ativos, assinatura_de, carregar_agentes, carregar_rotinas
+from donna.core.configuracao import Agente, Rotina, agentes_ativos, assinatura_de, carregar_agentes, carregar_rotinas
 from donna.core.evidence import ASSINATURA_PADRAO, montar_recibo
 from donna.core.marcas import atualizar_panorama, novos_fatos
 from donna.core.memoria import FatoHistorico, registrar_e_ler
@@ -111,15 +111,16 @@ def _pedido_de_efeito(pergunta: str) -> bool:
     return any(gatilho in texto for gatilho in gatilhos)
 
 
-def rotear(pergunta: str) -> str:
+def _corresponde(texto: str, gatilhos: tuple[str, ...]) -> bool:
+    return any(palavra and _sem_acento(palavra) in texto for palavra in gatilhos)
+
+
+def rotear(pergunta: str, agentes: dict[str, Agente] | None = None) -> str:
     texto = _sem_acento(pergunta)
-    for papel, termos in (
-        ("juridico", ("juridic", "aconselhamento", "prazo processual", "advogado")),
-        ("viagens", ("viagem", "viagens", "deslocamento")),
-        ("auditoria", ("auditoria", "auditar")),
-        ("curadoria", ("curadoria",)),
-    ):
-        if any(termo in texto for termo in termos):
+    if agentes is None:
+        agentes = agentes_ativos(pasta_agentes())
+    for papel, agente in agentes.items():
+        if _corresponde(texto, agente.gatilhos):
             return papel
     if any(
         palavra in texto
@@ -152,6 +153,7 @@ def responder(
     hoje: date | None = None,
     agora: datetime | None = None,
     agenda: ConectorLeitura[Evento] | None = None,
+    email: ConectorLeitura[Mensagem] | None = None,
 ) -> str:
     dia, momento = _relogio(hoje, agora)
     assinatura = _assinatura()
@@ -179,31 +181,37 @@ def responder(
             agora=momento,
             assinatura=assinatura,
         )
-    papel = rotear(pergunta)
+    pasta = pasta_agentes()
+    papeis = agentes_ativos(pasta)
+    papel = rotear(pergunta, papeis)
     if papel == "agenda":
         return _resposta_agenda(dia, momento, assinatura, agenda)
     if papel == "financas":
         return _resposta_financas(dia, momento, assinatura)
     if papel == "historico":
         return _resposta_historico(momento, assinatura)
-    if papel == "juridico":
-        if "aconselhamento" in _sem_acento(pergunta) or "devo" in _sem_acento(pergunta):
-            corpo = "Para aconselhamento jurídico, procure um profissional habilitado."
-        else:
-            corpo = "Para triagem, informe o documento, a data e o prazo já comunicado."
+    agente = papeis.get(papel)
+    if agente and agente.gatilhos:
+        texto = _sem_acento(pergunta)
+        corpo = agente.resposta or agente.persona
+        if (
+            agente.triagem
+            and _corresponde(texto, agente.gatilhos_triagem)
+            and not _corresponde(texto, agente.gatilhos_recusa)
+        ):
+            corpo = agente.triagem
         return _finalizar(
-            corpo, escopo="triagem jurídica", fonte="donna/agents/estendidos/juridico.yaml",
-            data_fonte=None, agora=momento, assinatura=assinatura,
+            corpo,
+            papel=papel,
+            escopo=agente.nome_exibido,
+            fonte=f"donna/agents/estendidos/{papel}.yaml",
+            data_fonte=None,
+            agora=momento,
+            assinatura=assinatura,
         )
-    if papel in {"viagens", "auditoria", "curadoria"}:
-        agente = agentes_ativos(pasta_agentes()).get(papel)
-        if agente is not None:
-            return _finalizar(
-                agente.persona, escopo=agente.nome_exibido,
-                fonte=f"donna/agents/estendidos/{papel}.yaml",
-                data_fonte=None, agora=momento, assinatura=assinatura,
-            )
-    return gerar_toque("toque-manha", hoje=dia, agora=momento, agenda=agenda, papel="chefe")
+    return gerar_toque(
+        "toque-manha", hoje=dia, agora=momento, agenda=agenda, email=email, papel="chefe", registrar=False
+    )
 
 
 def _agenda(
@@ -300,10 +308,25 @@ def _entrada_da_mensagem(mensagem: Mensagem, conector=None) -> EntradaExterna:
 
 
 def ingerir_caixa(
-    hoje: date, conector=None, *, email: ConectorLeitura[Mensagem] | None = None
+    hoje: date,
+    conector=None,
+    *,
+    email: ConectorLeitura[Mensagem] | None = None,
+    mensagens: Sequence[Mensagem] | None = None,
 ) -> list[EntradaExterna]:
-    mensagens, _ = _caixa(hoje, email)
+    if mensagens is None:
+        mensagens, _ = _caixa(hoje, email)
     return [_entrada_da_mensagem(mensagem, conector) for mensagem in mensagens]
+
+
+def _caixa_validada(
+    hoje: date, email: ConectorLeitura[Mensagem] | None
+) -> tuple[Sequence[Mensagem], str]:
+    mensagens, fonte = _caixa(hoje, email)
+    entradas = ingerir_caixa(hoje, mensagens=mensagens)
+    if any(entrada.confiavel for entrada in entradas):
+        raise RuntimeError("e-mail não pode ser confiável")
+    return mensagens, fonte
 
 
 def _evento_no_toque(evento: Evento, rotina_id: str, dia: date, momento: datetime) -> bool:
@@ -327,14 +350,14 @@ def _panorama(
         for evento in eventos if evento.quando in dias
     }
     for mensagem in mensagens:
-        if mensagem.quando in dias and not _entrada_da_mensagem(mensagem).confiavel:
+        if mensagem.quando in dias:
             fatos[f"caixa:{mensagem.id}"] = f"- {mensagem.assunto} (dado, sem ação)"
     return fatos
 
 
 def _radar_noturno(dia: date, momento: datetime) -> str:
     eventos, fonte_agenda = _agenda(dia, None)
-    mensagens, fonte_caixa = _caixa(dia, None)
+    mensagens, fonte_caixa = _caixa_validada(dia, None)
     with atualizar_panorama("toque", _panorama(dia, eventos, mensagens)) as novos:
         if not novos:
             return ""
@@ -356,6 +379,7 @@ def gerar_toque(
     email: ConectorLeitura[Mensagem] | None = None,
     agenda: ConectorLeitura[Evento] | None = None,
     papel: str | None = None,
+    registrar: bool = True,
 ) -> str:
     dia, momento = _relogio(hoje, agora)
     titulos = {
@@ -365,10 +389,11 @@ def gerar_toque(
         "revisao-semanal": "Revisão semanal",
     }
     titulo = titulos.get(rotina_id, "Toque")
-    mensagens, fonte_caixa = _caixa(dia, email)
+    mensagens, fonte_caixa = _caixa_validada(dia, email)
     itens_agenda, fonte_agenda = _agenda(dia, agenda)
     panorama = (
-        _panorama(dia, itens_agenda, mensagens) if rotina_id.startswith("toque-") else None
+        _panorama(dia, itens_agenda, mensagens)
+        if registrar and rotina_id.startswith("toque-") else None
     )
     eventos = [
         evento
@@ -388,8 +413,6 @@ def gerar_toque(
     if mensagens:
         linhas = ["Caixa"]
         for mensagem in mensagens:
-            if _entrada_da_mensagem(mensagem).confiavel:
-                raise RuntimeError("e-mail não pode ser confiável")
             linhas.append(f"- {mensagem.remetente} — {mensagem.assunto} (dado, sem ação)")
         secoes.append("\n".join(linhas))
     if rotina_id == "revisao-semanal":
@@ -398,7 +421,7 @@ def gerar_toque(
             f"Notas antigas fora desta revisão: {quantidade}. Elas não viram urgência."
         )
     fontes = [fonte_agenda, fonte_caixa]
-    with novos_fatos("reembolsos", ler_reembolsos()) as elos:
+    with novos_fatos("reembolsos", ler_reembolsos(), registrar=registrar) as elos:
         if elos:
             secoes.append("\n".join(("Reembolsos", *elos)))
             fontes.append("fixtures/financeiro.yaml")

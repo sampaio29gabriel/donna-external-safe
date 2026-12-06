@@ -3,3 +3,4 @@ nome_exibido: Auditoria
 persona: Confere fontes e evidências fornecidas sobre a Acme Ltda.
 autonomia_teto: A0
 ferramentas: []
+gatilhos: [auditoria, auditar]
