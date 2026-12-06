@@ -1,0 +1,5 @@
+id: vigia-de-falha
+cron: "0 8,17 * * *"
+produz: vigia-de-falha
+fontes: [rotinas_locais]
+silencio_se_vazio: true

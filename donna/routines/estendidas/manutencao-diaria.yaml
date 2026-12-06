@@ -1,0 +1,5 @@
+id: manutencao-diaria
+cron: "30 7 * * *"
+produz: manutencao-diaria
+fontes: [estado_local]
+silencio_se_vazio: true

@@ -1,0 +1,7 @@
+id: toque-manha
+cron: "0 8 * * *"
+produz: toque-diario
+fontes:
+  - caixa
+  - agenda
+silencio_se_vazio: false

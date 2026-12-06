@@ -1,0 +1,7 @@
+id: toque-fim-do-dia
+cron: "0 18 * * *"
+produz: toque-diario
+fontes:
+  - caixa
+  - agenda
+silencio_se_vazio: false

@@ -1,0 +1,5 @@
+id: revisao-segunda
+cron: "0 9 * * 1"
+produz: revisao-segunda
+fontes: [diario_local]
+silencio_se_vazio: true

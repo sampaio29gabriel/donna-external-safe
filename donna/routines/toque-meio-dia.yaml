@@ -1,0 +1,7 @@
+id: toque-meio-dia
+cron: "0 12 * * *"
+produz: toque-diario
+fontes:
+  - caixa
+  - agenda
+silencio_se_vazio: false

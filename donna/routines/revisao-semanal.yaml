@@ -1,0 +1,8 @@
+id: revisao-semanal
+cron: "0 9 * * 1"
+produz: revisao-semanal
+fontes:
+  - caixa
+  - agenda
+  - historico
+silencio_se_vazio: false

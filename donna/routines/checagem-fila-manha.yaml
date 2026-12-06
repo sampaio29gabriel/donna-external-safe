@@ -1,0 +1,5 @@
+id: checagem-fila-manha
+cron: "30 8 * * *"
+produz: checagem-fila
+fontes: []
+silencio_se_vazio: true

@@ -1,0 +1,5 @@
+id: radar-noturno
+cron: "0 21 * * *"
+produz: radar-noturno
+fontes: [agenda, caixa]
+silencio_se_vazio: true

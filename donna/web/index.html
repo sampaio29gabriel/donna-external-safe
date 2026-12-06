@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Donna</title>
+  <link rel="icon" href="/assets/donna.png" type="image/png">
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Ir ao conteúdo</a>
+  <header class="topo">
+    <div class="limite cabecalho">
+      <a href="/" class="marca">Donna<span aria-hidden="true">.</span></a>
+      <span class="ambiente">Demonstração local</span>
+    </div>
+    <nav class="limite" aria-label="Menu principal">
+      <a href="/hoje">Hoje</a>
+      <a href="/projetos">Projetos</a>
+      <a href="/acoes">Ações</a>
+      <a href="/conversar">Conversar</a>
+      <a href="/sistema">Sistema</a>
+    </nav>
+  </header>
+  <main id="conteudo" class="limite" tabindex="-1">
+    <h1 id="titulo">Donna</h1>
+    <p id="estado" role="status"></p>
+    <section id="painel" aria-labelledby="titulo" aria-busy="true"></section>
+    <noscript>A demonstração precisa de JavaScript para consultar a API local.</noscript>
+  </main>
+</body>
+</html>

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "donna"
+version = "0.1.0"
+description = "Chefe de gabinete local com demonstração e dados fictícios."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Acme Ltda" }]
+dependencies = ["PyYAML>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pre-commit>=3"]
+
+[project.scripts]
+donna = "donna.cli:main"
+
+[tool.setuptools]
+packages = ["donna", "donna.core", "donna.connectors", "donna._fixtures"]
+package-dir = {"donna._fixtures" = "fixtures"}
+
+[tool.setuptools.package-data]
+"donna._fixtures" = ["*.yaml"]
+donna = [
+  "agents/*.yaml",
+  "agents/estendidos/*.yaml",
+  "routines/*.yaml",
+  "routines/estendidas/*.yaml",
+  "web/*",
+  "skills/resumo-do-dia/*.md",
+  "skills/financeiro-local/*.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

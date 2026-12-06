@@ -1,0 +1,25 @@
+# Energia Acme não tem comprovante. Café Acme tem, para a soma ter um item válido.
+lancamentos:
+  - id: energia-acme
+    rotulo: Energia Acme
+    valor: "180.00"
+    comprovante: null
+    vencimento: hoje
+  - id: cafe-acme
+    rotulo: Café Acme
+    valor: "12.00"
+    comprovante: fixture-comprovante-cafe
+    vencimento: hoje
+reembolsos:
+  - id: reembolso-caderno
+    rotulo: Reembolso Acme Ltda
+    valor: "9.00"
+    plano: plano-caderno
+    nota: nota-caderno
+    comprovante: null
+  - id: reembolso-pasta
+    rotulo: Reembolso de material Acme Ltda
+    valor: "4.00"
+    plano: plano-pasta
+    nota: nota-pasta
+    comprovante: fixture-comprovante-pasta

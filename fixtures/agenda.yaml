@@ -1,0 +1,8 @@
+# Agenda fictícia de Alex Exemplo. "amanha" é resolvido na leitura.
+eventos:
+  - id: planejamento-acme
+    titulo: Planejamento Acme Ltda
+    quando: amanha
+    hora: "10:00"
+    participantes:
+      - Alex Exemplo

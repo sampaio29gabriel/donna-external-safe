@@ -1,0 +1,5 @@
+id: checagem-fila-tarde
+cron: "30 17 * * *"
+produz: checagem-fila
+fontes: []
+silencio_se_vazio: true
