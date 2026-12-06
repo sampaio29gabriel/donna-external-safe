@@ -22,7 +22,7 @@ pre-commit run --all-files
 
 ## Efeito externo
 
-Enviar, apagar, pagar e agendar passam pelo portão em `donna/core/policy.py`. A frase exata é obrigatória. A instalação padrão usa um conector offline.
+Enviar, apagar, pagar e agendar passam pelo portão em `donna/core/policy.py`. Esses verbos exigem classificação R3, rótulo preenchido e frase exata. A instalação padrão usa um conector offline.
 
 ## Aviso
 

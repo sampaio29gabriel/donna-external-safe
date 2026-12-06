@@ -49,7 +49,8 @@ def frase_esperada(verbo: str, rotulo: str) -> str:
 
 def frase_confere(verbo: str, rotulo: str, frase: str | None) -> bool:
     """A frase inteira tem de bater. Trecho, maiúscula e espaço repetido não criam outro caso."""
-    if frase is None or verbo not in VERBOS_IRREVERSIVEIS:
+    verbo = normalizar_frase(verbo)
+    if frase is None or verbo not in VERBOS_IRREVERSIVEIS or not rotulo.strip():
         return False
     return normalizar_frase(frase) == frase_esperada(verbo, rotulo)
 
@@ -86,11 +87,12 @@ def decidir(
         return "DENY"
     if risco == "R4":
         return "HUMAN_GATE"
+    verbo = normalizar_frase(acao.verbo)
+    if verbo in VERBOS_IRREVERSIVEIS:
+        if risco != "R3" or not acao.rotulo.strip():
+            return "DENY"
+        return "ALLOW" if frase_confere(verbo, acao.rotulo, frase) else "HUMAN_GATE"
     if risco == "R3":
-        if acao.verbo in VERBOS_IRREVERSIVEIS:
-            if frase_confere(acao.verbo, acao.rotulo, frase):
-                return "ALLOW"
-            return "HUMAN_GATE"
         if autonomia == "A5" and _grant_exato(grant, acao):
             return "ALLOW"
         return "HUMAN_GATE"

@@ -28,6 +28,8 @@ def aplicar_efeito(
     capacidade: str | None = None,
     provedor_saudavel: bool | None = None,
     leitura_verificada: bool | None = None,
+    referencia: str | None = None,
+    consultar_legado: bool = False,
 ) -> ResultadoExecucao:
     decisao = decidir(
         risco=risco,
@@ -43,4 +45,12 @@ def aplicar_efeito(
     def _chamar() -> object:
         return conector.executar(acao)
 
-    return ledger.executar(decisao, chave_da_acao(acao), _chamar, verbo=acao.verbo)
+    chave_antiga = chave_da_acao(acao)
+    chave = hashlib.sha256(referencia.encode("utf-8")).hexdigest() if referencia else chave_antiga
+    return ledger.executar(
+        decisao,
+        chave,
+        _chamar,
+        verbo=acao.verbo,
+        chave_legada=chave_antiga if consultar_legado and chave != chave_antiga else None,
+    )

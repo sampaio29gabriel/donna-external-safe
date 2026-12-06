@@ -100,12 +100,17 @@ class LedgerIdempotencia:
         efeito: Callable[[], object],
         *,
         verbo: str | None = None,
+        chave_legada: str | None = None,
     ) -> ResultadoExecucao:
         if decisao != "ALLOW":
             with self._conn:
                 self._anotar(verbo, chave, decisao, "recusado")
             return ResultadoExecucao(False, decisao)
         with self._conn:
+            if chave_legada is not None:
+                self._conn.execute("BEGIN IMMEDIATE")
+                if self.estado(chave_legada) is not None:
+                    return ResultadoExecucao(False, "conflito_legado")
             reserva = self._conn.execute(
                 "INSERT OR IGNORE INTO idempotencia VALUES (?, ?, ?)",
                 (chave, "incerto", datetime.now(timezone.utc).astimezone().isoformat()),

@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS rascunhos (
     corpo TEXT NOT NULL,
     status TEXT NOT NULL,
     criado_em TEXT NOT NULL,
-    verbo TEXT NOT NULL DEFAULT 'enviar'
+    verbo TEXT NOT NULL DEFAULT 'enviar',
+    chave_por_id INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS decisoes (
@@ -114,6 +115,7 @@ class Rascunho:
     status: str
     criado_em: str
     verbo: str = "enviar"
+    chave_por_id: bool = True
 
 
 def conectar(home: Path) -> sqlite3.Connection:
@@ -127,6 +129,8 @@ def conectar(home: Path) -> sqlite3.Connection:
         colunas = {linha["name"] for linha in conn.execute("PRAGMA table_info(rascunhos)")}
         if "verbo" not in colunas:
             conn.execute("ALTER TABLE rascunhos ADD verbo TEXT NOT NULL DEFAULT 'enviar'")
+        if "chave_por_id" not in colunas:
+            conn.execute("ALTER TABLE rascunhos ADD chave_por_id INTEGER NOT NULL DEFAULT 0")
     return conn
 
 
@@ -360,13 +364,16 @@ class Fila:
         quando = self._quando(agora)
         if verbo not in {"enviar", "agendar"}:
             raise FilaErro("Verbo de rascunho inválido.")
+        rotulo = rotulo.strip()
+        if not rotulo:
+            raise FilaErro("O rótulo do rascunho é obrigatório.")
         rascunho_id = _novo_id()
         self._conn.execute(
             """
-            INSERT INTO rascunhos (id, destinatario, rotulo, corpo, status, criado_em, verbo)
-            VALUES (?, ?, ?, ?, 'rascunho', ?, ?)
+            INSERT INTO rascunhos (id, destinatario, rotulo, corpo, status, criado_em, verbo, chave_por_id)
+            VALUES (?, ?, ?, ?, 'rascunho', ?, ?, 1)
             """,
-            (rascunho_id, destinatario.strip(), rotulo.strip(), corpo, quando, verbo),
+            (rascunho_id, destinatario.strip(), rotulo, corpo, quando, verbo),
         )
         self._conn.commit()
         logger.info("rascunho criado id=%s", rascunho_id)
@@ -408,25 +415,28 @@ class Fila:
             risco="R3",
             autonomia=autonomia,
             acao=Acao(rascunho.verbo, rascunho.rotulo),
+            referencia=f"rascunho:{rascunho.id}",
+            consultar_legado=not rascunho.chave_por_id,
             frase=frase,
             conector=conector,
             ledger=ledger,
         )
-        if resultado.executou:
+        if resultado.executou or resultado.motivo == "ja_satisfeito":
             quando = self._quando(agora)
-            self._conn.execute(
-                "UPDATE rascunhos SET status = 'aprovada' WHERE id = ?",
-                (rascunho_id,),
-            )
-            self._decisao(
-                quando,
-                (
-                    f"Rascunho {rascunho_id} aprovado para {rascunho.rotulo}. "
-                    "Nada foi transmitido fora da máquina."
-                ),
-                "fila local",
-            )
-            self._conn.commit()
+            with self._conn:
+                atualizacao = self._conn.execute(
+                    "UPDATE rascunhos SET status = 'aprovada' WHERE id = ? AND status = 'rascunho'",
+                    (rascunho_id,),
+                )
+                if atualizacao.rowcount:
+                    self._decisao(
+                        quando,
+                        (
+                            f"Rascunho {rascunho_id} aprovado para {rascunho.rotulo}. "
+                            "Nada foi transmitido fora da máquina."
+                        ),
+                        "fila local",
+                    )
         return resultado
 
     def registrar_execucao_de_rotina(
@@ -529,6 +539,7 @@ def _rascunho(row: sqlite3.Row) -> Rascunho:
         status=row["status"],
         criado_em=row["criado_em"],
         verbo=row["verbo"],
+        chave_por_id=bool(row["chave_por_id"]),
     )
 
 
